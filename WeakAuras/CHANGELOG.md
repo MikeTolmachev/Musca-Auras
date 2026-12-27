@@ -1,3 +1,17 @@
+# Musca Auras 1.24.2 (2026-12-27)
+
+Based on WeakAuras 5.22.0. Every changed file is listed in [CHANGES.md](https://github.com/dldvlpr-addons-wow/Musca-Auras/blob/main/CHANGES.md).
+
+## Fixed
+
+- A wand shot no longer makes a spell on cooldown show as ready for a moment.
+- Class packs: the "5 sec rule" bar starts on every spell that costs mana, Inner Fire included, for all mana
+  classes. A cast made free by a buff does not start it. The bar turns green in its last second.
+
+## After the update
+
+- Class HUDs: the class pack notice shows again. Update your class pack to get the new "5 sec rule" bar.
+
 # Musca Auras 1.24.1 (2026-12-22)
 
 Based on WeakAuras 5.22.0. Every changed file is listed in [CHANGES.md](https://github.com/dldvlpr-addons-wow/Musca-Auras/blob/main/CHANGES.md).

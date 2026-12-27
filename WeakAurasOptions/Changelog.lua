@@ -4,12 +4,24 @@ local AddonName = ...
 ---@class OptionsPrivate
 local OptionsPrivate = select(2, ...)
 OptionsPrivate.changelog = {
-  versionString = '1.24.1',
-  dateString = '2026-12-22',
+  versionString = '1.24.2',
+  dateString = '2026-12-27',
   fullChangeLogUrl = 'https://github.com/dldvlpr-addons-wow/Musca-Auras/blob/main/CHANGES.md',
   highlightText = [==[
-- Fixed: ForeverAuras "New Aura(s)" triggers no longer get the group rules warning at import
-- Discord: https://discord.gg/EyYpyMq2km]==],  commitText = [==[1.24.1 (2026-12-22):
+- Fixed: a wand shot no longer makes a spell on cooldown show as ready
+- Class packs: the "5 sec rule" bar starts on every spell that costs mana. Update your class pack to get it
+- Discord: https://discord.gg/EyYpyMq2km]==],  commitText = [==[1.24.2 (2026-12-27):
+
+Fixed:
+
+- A wand shot no longer makes a spell on cooldown show as ready for a moment
+- Class packs: the "5 sec rule" bar starts on every spell that costs mana, Inner Fire included, for all mana classes. A cast made free by a buff does not start it. The bar turns green in its last second
+
+After the update:
+
+- Class HUDs: the class pack notice shows again. Update your class pack to get the new "5 sec rule" bar
+
+1.24.1 (2026-12-22):
 
 Fixed:
 

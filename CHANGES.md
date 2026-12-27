@@ -65,9 +65,9 @@ too, see `WeakAuras/SpellRankData-LICENSE.txt`.
 
 This file lists every file changed from the upstream 5.22.0 release, as required by GPL-2.0 section 2a.
 
-## 2026-12-25
+## 2026-12-27 (1.24.2)
 
-Tests `Tests/run.lua`. Not tested in game yet.
+Tests `Tests/run.lua` (142 scenarios, 0 failed). Not tested in game yet.
 
 ### Fixed
 
@@ -82,6 +82,7 @@ Tests `Tests/run.lua`. Not tested in game yet.
   last second. `fiveSecondRule` is now `true` in the packs of the mana classes, regenerated with
   `WeakAurasOptions/ClassPacks.lua`.
 - `WeakAuras/WeakAuras.lua`: `CLASS_PACK_VERSION` 1.24.2, for the "Update HUD" popup.
+- `*/*.toc`, `WeakAuras/CHANGELOG.md`, `WeakAurasOptions/Changelog.lua`: version 1.24.2.
 - `Tests/Scenarios/113_FiveSecondRule.lua` (new): casts with and without mana cost, restart, last second, free, queued and
   failed casts.
 
