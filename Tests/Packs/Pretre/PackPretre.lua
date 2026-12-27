@@ -63,7 +63,7 @@ return Pack.Build({
     { name = "Shackle Undead", aura = { 9484, 9485, 10955 }, known = 9484 },
   },
   power = { { label = "Mana", type = 0 } },
-  fiveSecondRule = { 8092, 589, 585, 14914, 15407, 2061, 2060, 2054, 2050, 139, 17, 596 },
+  fiveSecondRule = true,
   castBar = true,
   swing = { "ranged" },
   swingKnown = 5019,

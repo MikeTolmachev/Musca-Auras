@@ -2604,6 +2604,19 @@ do
     return 0, 0, handler.modRate[id]
   end
 
+  -- The timer read for the spell is the one of a wand shot, not its own.
+  local function ShowsWandTimer(id, startTime, duration)
+    if duration == 0 or not Private.SpellCooldownState.IsWandHeld(id) then
+      return false
+    end
+    if startTime == gcdStart and duration == gcdDuration then
+      return true
+    end
+    local shootInfo = C_Spell.GetSpellCooldown(5019)
+    return shootInfo and not Private.IsSecret(shootInfo.startTime, shootInfo.duration)
+      and startTime == shootInfo.startTime and duration == shootInfo.duration or false
+  end
+
   local function HandleSpell(self, id, startTime, duration, modRate, paused)
     local changed = false
     local nowReady = false
@@ -2650,7 +2663,10 @@ do
       if (startTime == gcdStart and duration == gcdDuration) or (duration == shootDuration and startTime == shootStart)
       then
         -- GCD cooldown, this could mean that the spell reset!
-        if self.expirationTime[id] and self.expirationTime[id] > endTime and self.expirationTime[id] ~= 0 then
+        -- A wand shot hides the real cooldown behind its own timer: no reset then.
+        if self.expirationTime[id] and self.expirationTime[id] > endTime and self.expirationTime[id] ~= 0
+          and not Private.SpellCooldownState.IsWandHeld(id)
+        then
           self.duration[id] = 0
           self.expirationTime[id] = 0
           if not self.readyTime[id] then
@@ -2917,7 +2933,15 @@ do
 
       local secretChanged = false
       local wasSecret = spellDetail.secret
-      if charges == false then
+      -- Combat ended during a wand shot: keep the secret state until the real cooldown can be read.
+      local hiddenByWand = wasSecret and charges ~= false and spellDetail.secretReady == false
+                           and not spellDetail.secretGCDOnly
+                           and ShowsWandTimer(effectiveSpellId, startTimeCooldown, durationCooldown)
+      if hiddenByWand then
+        -- Just after the shot, its own timer cannot be read again.
+        RecheckHandles:Schedule(startTimeCooldown + durationCooldown + 0.05, effectiveSpellId)
+      end
+      if charges == false or hiddenByWand then
         charges, maxCharges, spellCount = Private.SpellCooldownState.ReadCharges(effectiveSpellId)
         startTime, duration, unifiedModRate = KnownCooldown(self.spellCds, effectiveSpellId)
         startTimeCooldown, durationCooldown, modRate = KnownCooldown(self.spellCdsOnlyCooldown, effectiveSpellId)

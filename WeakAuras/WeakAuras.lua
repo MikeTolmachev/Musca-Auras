@@ -644,7 +644,7 @@ BINDING_NAME_WEAKAURASPRINTPROFILING = L["Print Profiling Results"]
 ---@field placementColors table<string, number[]>? border { r, g, b, a } of the placement boxes by kind, see EditModePlacement.lua
 local db;
 
-local CLASS_PACK_VERSION = "1.23.1"
+local CLASS_PACK_VERSION = "1.24.2"
 -- Version whose new features the "What's new" popup presents once, at the first login after the update.
 local WHATS_NEW_VERSION = "1.18.0"
 

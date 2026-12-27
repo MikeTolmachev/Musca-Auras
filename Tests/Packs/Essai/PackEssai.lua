@@ -25,7 +25,7 @@ return Pack.Build({
   enchants = { "main" },
   power = { { label = "Mana", type = 0 } },
   swing = { "main" },
-  fiveSecondRule = { 403, 421, 331, 8004 },
+  fiveSecondRule = true,
   reminders = {
     { name = "Lightning Shield", aura = { 324 }, known = 324, icon = true },
     { name = "weapon enchant", enchant = "main", known = 8017, icon = true, texture = "Interface\\Icons\\Spell_Nature_RockBiter" },

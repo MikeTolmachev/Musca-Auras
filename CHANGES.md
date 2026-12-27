@@ -65,6 +65,26 @@ too, see `WeakAuras/SpellRankData-LICENSE.txt`.
 
 This file lists every file changed from the upstream 5.22.0 release, as required by GPL-2.0 section 2a.
 
+## 2026-12-25
+
+Tests `Tests/run.lua`. Not tested in game yet.
+
+### Fixed
+
+- `WeakAuras/SecretSpellCooldown.lua`, `WeakAuras/GenericTrigger.lua`: a wand shot during the cooldown of another
+  spell no longer shows that spell as ready. The game returns the timer of the shot in place of the real cooldown,
+  and the "Cooldown/Charges/Count" trigger took it for a reset or for the global cooldown alone. Combat that ends
+  during a shot and casts of another rank of the spell are covered too.
+- `.luacheckrc`: `GetSpellBaseCooldown` declared.
+- `Tests/Packs/PackBuilder.lua`: the "5 sec rule" bar of the class packs starts on every cast of the player that costs
+  mana, Inner Fire included, not only on a list of spells. The cost is read from the game when each cast
+  is sent and when its cast time starts; a cast made free by a buff does not start it. The bar turns green in its
+  last second. `fiveSecondRule` is now `true` in the packs of the mana classes, regenerated with
+  `WeakAurasOptions/ClassPacks.lua`.
+- `WeakAuras/WeakAuras.lua`: `CLASS_PACK_VERSION` 1.24.2, for the "Update HUD" popup.
+- `Tests/Scenarios/113_FiveSecondRule.lua` (new): casts with and without mana cost, restart, last second, free, queued and
+  failed casts.
+
 ## 2026-12-22 (1.24.1)
 
 Tests `Tests/run.lua` (141 scenarios, 0 failed). Not tested in game yet.

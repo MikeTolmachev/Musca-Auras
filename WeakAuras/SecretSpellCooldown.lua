@@ -192,6 +192,30 @@ function Private.CreateSecretSpellCooldown(SpellDetails, GetRuneDuration)
     return cast < oldestCurrentCast
   end
 
+  -- A wand shot puts its own GCD on every spell, in place of the real cooldown
+  -- that still runs. The real one ends at the latest one base cooldown after
+  -- the cast.
+  local function IsHiddenByWand(self, spellID, detail, now)
+    if not State.IsWandHeld(spellID) then
+      return false
+    end
+    local knownEnd = self.spellCdsOnlyCooldown.expirationTime[spellID]
+    -- Seen ready since that reading: the spell was reset.
+    local seenReady = detail.secretReady == true or detail.gcdHoldOnly
+    if knownEnd and knownEnd > now and not seenReady then
+      return true
+    end
+    local since = detail.notReadySince
+    if detail.secretReady ~= false or not since or detail.gcdHoldOnly or IsWandOnlySpan(spellID, detail) then
+      return false
+    end
+    local ok, baseCooldown = pcall(GetSpellBaseCooldown, spellID)
+    if ok and type(baseCooldown) == "number" and not IsSecret(baseCooldown) and baseCooldown > 0 then
+      return now < math.max(State.GetLastCast(spellID) or since, since) + baseCooldown / 1000
+    end
+    return true
+  end
+
   -- Not ready span after this update, from the values of the previous one:
   -- start time, wand flag, and whether only GCD holds made it so far.
   local function NextSpan(spellID, detail, ready, gcdHold, now)
@@ -237,6 +261,12 @@ function Private.CreateSecretSpellCooldown(SpellDetails, GetRuneDuration)
     local window = GCDWindow()
     local recheckAt = remaining and now + remaining
 
+    if ready and active and IsHiddenByWand(self, spellID, detail, now) then
+      ready = false
+      -- Until the next cooldown event, the active cooldown is the real one.
+      State.ForgetGCDFlag(spellID)
+    end
+
     -- Ready inside the GCD of a spell flagged on GCD: the empty timer is the
     -- GCD itself, so the spell is held as not ready until the window ends.
     local onGCD, onGCDSince = State.GetGCDFlag(spellID)
@@ -280,10 +310,24 @@ function Private.CreateSecretSpellCooldown(SpellDetails, GetRuneDuration)
     Forget(spellID)
   end
 
+  -- A spell is watched under the rank the player knows, a cast can be another rank.
+  local function NoteCast(spellID)
+    State.NotePlayerCast(spellID)
+    if type(spellID) ~= "number" or IsSecret(spellID) or spellID == State.SHOOT_SPELL_ID then
+      return
+    end
+    local watchedID = Private.ExecEnv.GetEffectiveSpellId(spellID, false, false)
+    if type(watchedID) == "number" and not IsSecret(watchedID)
+      and watchedID ~= spellID and watchedID ~= State.SHOOT_SPELL_ID
+    then
+      State.NotePlayerCast(watchedID)
+    end
+  end
+
   -- Returns true when the event is fully handled here.
   return function(inWorld, event, ...)
     if event == "UNIT_SPELLCAST_SUCCEEDED" then
-      State.NotePlayerCast((select(3, ...)))
+      NoteCast((select(3, ...)))
       return true
     elseif event == "SPELL_UPDATE_COOLDOWN" then
       if inWorld then

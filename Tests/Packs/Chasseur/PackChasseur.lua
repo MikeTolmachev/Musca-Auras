@@ -67,7 +67,7 @@ return Pack.Build({
   power = { { label = "Mana", type = 0 } },
   swing = { "ranged" },
   pet = true,
-  fiveSecondRule = { 3044, 2643, 19434, 1978, 1130 },
+  fiveSecondRule = true,
   castBar = true,
   meleeRange = { { name = "Raptor Strike", spell = 2973, inside = true } },
   reminders = {

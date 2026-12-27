@@ -59,7 +59,7 @@ globals = {
   "GetPvpTalentInfoByID", "GetRaidRosterInfo", "GetRaidTargetIndex", "GetRangedCritChance", "GetRealmName",
   "GetRealZoneText", "GetRuneCooldown", "GetScreenHeight", "GetScreenWidth", "GetShapeshiftForm",
   "GetShapeshiftFormID", "GetShapeshiftFormInfo", "GetSpecializationInfo",
-  "GetSpecializationInfoForClassID", "GetSpellBonusDamage", 
+  "GetSpecializationInfoForClassID", "GetSpellBaseCooldown", "GetSpellBonusDamage", 
   "GetSpellCritChance", "GetSpellHitModifier", 
   "GetTexCoordsByGrid",
   "GetText", "GetTime", "GetTotemDuration", "GetUnitName", "GetUnitSpeed", 

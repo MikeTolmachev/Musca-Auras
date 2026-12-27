@@ -61,7 +61,7 @@ return Pack.Build({
   defensives = { 6229, 11739, 11740, 28610 },
   power = { { label = "Mana", type = 0 } },
   pet = true,
-  fiveSecondRule = { 686, 348, 172, 980, 5676, 412758, 689, 1120, 5782, 6353, 5740, 1949 },
+  fiveSecondRule = true,
   castBar = true,
   swing = { "ranged" },
   swingKnown = 5019,

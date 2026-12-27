@@ -56,7 +56,7 @@ return Pack.Build({
     add = { 400574, 1239696, 1239697, 1239699, 1239700 },
     duration = 18 } },
   power = { { label = "Mana", type = 0 } },
-  fiveSecondRule = { 116, 133, 5143, 2948, 2136, 122, 120, 1449, 10, 2120, 11366, 118, 400574 },
+  fiveSecondRule = true,
   castBar = true,
   swing = { "ranged" },
   swingKnown = 5019,

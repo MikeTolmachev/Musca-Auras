@@ -77,7 +77,7 @@ return Pack.Build({
     { label = "Rage", type = 1, gate = 1 },
     { label = "Mana", type = 0 },
   },
-  fiveSecondRule = { 5176, 2912, 8921, 5570, 5185, 8936, 774 },
+  fiveSecondRule = true,
   castBar = true,
   meleeRange = { { name = "Claw", spell = 1082, gate = 3 }, { name = "Maul", spell = 6807, gate = 1 } },
   reminders = {

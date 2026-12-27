@@ -89,7 +89,7 @@ return Pack.Build({
   },
   power = { { label = "Mana", type = 0 } },
   swing = { "main" },
-  fiveSecondRule = { 635, 19750, 1311606, 879, 26573, 24275, 20271, 20154, 21082, 20375, 20166, 20165, 20164 },
+  fiveSecondRule = true,
   castBar = true,
   meleeRange = { { name = "Holy Strike", spell = 679 } },
   reminders = {

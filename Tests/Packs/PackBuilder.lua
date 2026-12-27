@@ -127,6 +127,45 @@ end]]
     custom = code:format(IdSet(casts.add), IdSet(casts.reset or {}), max, casts.duration, threshold, casts.duration) }
 end
 
+-- Five seconds from every cast of the player that costs mana, read from the current cost of the spell.
+-- A buff that makes a spell free can come or go before the spell succeeds: the cost is noted when the cast is sent,
+-- then again when its cast time starts, since a queued cast is sent before the previous one uses up the buff.
+-- shortcut: an instant queued behind a free cast has no start event and counts as free, until the game tells the paid cost.
+local function FiveSecondRuleTrigger()
+  local code = [[function(allstates, event, unit, ...)
+  local env = aura_env
+  env.costsMana = env.costsMana or {}
+  local castGUID, spellID = select(event == "UNIT_SPELLCAST_SENT" and 2 or 1, ...)
+  if not castGUID or not spellID or issecretvalue and (issecretvalue(castGUID) or issecretvalue(spellID)) then
+    return false
+  end
+  local noted = env.costsMana[castGUID]
+  env.costsMana[castGUID] = nil
+  local succeeded = event == "UNIT_SPELLCAST_SUCCEEDED"
+  if not succeeded and event ~= "UNIT_SPELLCAST_SENT" and event ~= "UNIT_SPELLCAST_START" then return false end
+  local costsMana = false
+  for _, info in ipairs(C_Spell.GetSpellPowerCost(spellID) or {}) do
+    if info.type == 0 and (info.requiredAuraID == 0 or info.hasRequiredAura)
+      and not (issecretvalue and issecretvalue(info.cost)) and info.cost > 0 then
+      costsMana = true
+    end
+  end
+  if not succeeded then
+    env.costsMana[castGUID] = costsMana
+    return false
+  end
+  if noted ~= nil then costsMana = noted end
+  if not costsMana then return false end
+  allstates[""] = { show = true, changed = true, progressType = "timed", duration = 5,
+    expirationTime = GetTime() + 5, autoHide = true, spellId = spellID }
+  return true
+end]]
+  return { type = "custom", custom_type = "stateupdate", check = "event",
+    events = "UNIT_SPELLCAST_SENT:player, UNIT_SPELLCAST_START:player, UNIT_SPELLCAST_SUCCEEDED:player, "
+      .. "UNIT_SPELLCAST_FAILED:player, UNIT_SPELLCAST_FAILED_QUIET:player, UNIT_SPELLCAST_INTERRUPTED:player",
+    custom = code, customVariables = "{ expirationTime = true, duration = true }" }
+end
+
 local function PowerTrigger(powerType, threshold, above, unit)
   local trigger = Generic({ type = "unit", event = "Power", unit = unit or "player", use_unit = true,
     use_powertype = true, powertype = powerType })
@@ -624,9 +663,9 @@ function Pack.Build(spec)
       { known = spec.swingKnown, offhand = hand == "off" }, {0.8, 0.8, 0.8, 1}, "%p", 10)
   end
   if spec.fiveSecondRule then
-    local trigger = Generic({ type = "event", event = "Spell Cast Succeeded", use_unit = true,
-      use_spellNames = true, spellNames = Ids(spec.fiveSecondRule), duration = "5" })
-    Bar(bars, "5 sec rule", trigger, {}, {0.6, 0.6, 1, 1}, "%p", 10)
+    Bar(bars, "5 sec rule", FiveSecondRuleTrigger(),
+      { conditions = { Condition("expirationTime", "1", "barColor", {0.3, 1, 0.3, 1}, "<") } },
+      {0.6, 0.6, 1, 1}, "%p", 10)
   end
 
   local upkeep = Group("Upkeep", "dynamicgroup", -176)

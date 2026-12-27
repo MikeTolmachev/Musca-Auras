@@ -58,6 +58,90 @@ return function(test)
   assert(WeakAuras.IsSpellReady(SPELL) == false, "spell on cooldown read as ready")
   assert(WeakAuras.GetSpellCooldownDurationNoGCD(SPELL) == cooldownDuration, "cooldown duration without the GCD")
 
+  -- A wand shot returns its own timer in place of the real cooldown: the spell is not ready.
+  local realCooldown = cooldown
+  local shoot = { startTime = GetTime(), duration = 1.5, isEnabled = true, modRate = 1, isActive = true, isOnGCD = true }
+  C_Spell.GetSpellCooldown = function(spell)
+    return spell == SPELL and cooldown or spell == 5019 and shoot or idle
+  end
+  cooldown = shoot
+  test.Frames.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "castGUID", 5019)
+  test.Frames.Fire("SPELL_UPDATE_COOLDOWN")
+  test.Environment.Advance(0.1)
+  assert(WeakAuras.IsSpellReady(SPELL) == false, "wand shot read as a cooldown reset")
+  cooldown, shoot = realCooldown, idle
+  test.Environment.Advance(2)
+  assert(WeakAuras.IsSpellReady(SPELL) == false, "real cooldown lost after the wand shot")
+
+  -- Cooldown started in combat, then combat ends during a wand shot: only the timer of the shot can be read.
+  cooldown = idle
+  test.Frames.Fire("SPELL_UPDATE_COOLDOWN")
+  test.Environment.Advance(4)
+  assert(WeakAuras.IsSpellReady(SPELL) == true, "spell reset not ready")
+  local Wrap = test.Secret.Wrap
+  local combatStart = GetTime()
+  test.Frames.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "castGUID", SPELL)
+  cooldown = { startTime = Wrap(combatStart), duration = Wrap(120), isEnabled = true, modRate = 1, isActive = true,
+    isOnGCD = false }
+  cooldownDuration = nil
+  test.Frames.Fire("SPELL_UPDATE_COOLDOWN")
+  test.Environment.Advance(2)
+  assert(WeakAuras.IsSpellReady(SPELL) == false, "secret cooldown read as ready")
+  shoot = { startTime = GetTime(), duration = 1.5, isEnabled = true, modRate = 1, isActive = true, isOnGCD = true }
+  cooldown = shoot
+  test.Frames.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "castGUID", 5019)
+  test.Frames.Fire("SPELL_UPDATE_COOLDOWN")
+  test.Frames.Fire("PLAYER_REGEN_ENABLED")
+  test.Environment.Advance(0.3)
+  assert(WeakAuras.IsSpellReady(SPELL) == false, "combat end during a wand shot read as ready")
+  shoot = idle
+  cooldown = { startTime = combatStart, duration = 120, isEnabled = true, modRate = 1, isActive = true, isOnGCD = false }
+  test.Environment.Advance(2)
+  assert(WeakAuras.IsSpellReady(SPELL) == false, "real cooldown lost after combat")
+
+  -- Same with a readable duration object: without any other event, the real cooldown is read after the shot
+  -- and its end fires READY once.
+  cooldown = idle
+  test.Frames.Fire("SPELL_UPDATE_COOLDOWN")
+  test.Environment.Advance(4)
+  combatStart = GetTime()
+  test.Frames.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "castGUID", SPELL)
+  cooldown = { startTime = Wrap(combatStart), duration = Wrap(20), isEnabled = true, modRate = 1, isActive = true,
+    isOnGCD = false }
+  cooldownDuration = Units.NewDuration()
+  cooldownDuration:SetTimeFromStart(combatStart, 20)
+  test.Frames.Fire("SPELL_UPDATE_COOLDOWN")
+  test.Environment.Advance(2)
+  shoot = { startTime = GetTime(), duration = 1.5, isEnabled = true, modRate = 1, isActive = true, isOnGCD = true }
+  cooldown = shoot
+  test.Frames.Fire("UNIT_SPELLCAST_SUCCEEDED", "player", "castGUID", 5019)
+  test.Frames.Fire("SPELL_UPDATE_COOLDOWN")
+  test.Frames.Fire("PLAYER_REGEN_ENABLED")
+  test.Environment.Advance(0.3)
+  assert(WeakAuras.IsSpellReady(SPELL) == false, "combat end with a readable duration read as ready")
+  shoot = idle
+  cooldown = { startTime = combatStart, duration = 20, isEnabled = true, modRate = 1, isActive = true, isOnGCD = false }
+  test.Environment.Advance(1.7)
+  local _, readDuration = WeakAuras.GetSpellCooldown(SPELL)
+  assert(readDuration == 20, "cooldown not read again after the shot: " .. tostring(readDuration))
+  local readyEvents = 0
+  local ScanEventsByID = private.ScanEventsByID
+  private.ScanEventsByID = function(event, id, ...)
+    if event == "SPELL_COOLDOWN_READY" and id == SPELL then readyEvents = readyEvents + 1 end
+    return ScanEventsByID(event, id, ...)
+  end
+  test.Environment.Advance(combatStart + 19 - GetTime())
+  assert(readyEvents == 0, "READY before the end of the cooldown")
+  cooldown = idle
+  test.Environment.Advance(3)
+  private.ScanEventsByID = ScanEventsByID
+  assert(readyEvents == 1, "READY fired " .. readyEvents .. " time(s) at the end of the cooldown")
+  cooldown, shoot = realCooldown, idle
+  cooldownDuration = Units.NewDuration()
+  cooldownDuration:SetTimeFromStart(cooldown.startTime, cooldown.duration)
+  test.Frames.Fire("SPELL_UPDATE_COOLDOWN")
+  test.Environment.Advance(0.1)
+
   local state = {}
   WeakAuras.SetSpellCooldownState(state, SPELL, true)
   assert(state.progressType == "durationObject" and state.durationObject == cooldownDuration, "state duration")

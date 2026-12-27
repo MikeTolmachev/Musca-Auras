@@ -492,6 +492,7 @@ return function(test)
   local sent, checks = {}, {}
   local details = {
     data = {},
+    spellCdsOnlyCooldown = { expirationTime = {} },
     SendEventsForSpell = function(_, spellId, event, ...) sent[#sent + 1] = { spellId, event, ... } end,
     CheckSpellCooldown = function(self, spellId, runeDuration)
       checks[#checks + 1] = { spellId = spellId, quiet = self.quietSecretCheck, rune = runeDuration }
@@ -598,6 +599,90 @@ return function(test)
   Same(#sent, sentBefore, "wand only span fires no READY")
   Same(details.data[WAND].secretReady, true, "wand spell ready")
   Same(details.data[WAND].notReadyWand, nil, "wand flag cleared")
+
+  -- wand shot during a real cooldown: its GCD does not make the spell ready
+  local MASKED = 706
+  Override(_G, "GetSpellBaseCooldown", function() return 10000, 1500 end)
+  local function Shoot(spellId)
+    infos[spellId] = { isActive = true, isEnabled = true, isOnGCD = true }
+    handler(true, "UNIT_SPELLCAST_SUCCEEDED", "player", "castGUID", 5019)
+    handler(true, "SPELL_UPDATE_COOLDOWN", 5019)
+    details:UpdateSecretReady(spellId)
+  end
+  C_Spell.GetSpellCooldownDuration = function() return nil end
+  Clock.Advance(4)
+  details.data[MASKED] = { secret = true }
+  handler(true, "UNIT_SPELLCAST_SUCCEEDED", "player", "castGUID", MASKED)
+  infos[MASKED] = { isActive = true, isEnabled = true, isOnGCD = false }
+  details:UpdateSecretReady(MASKED)
+  local masked = details.data[MASKED]
+  sentBefore = #sent
+  for shot = 1, 4 do
+    Clock.Advance(2)
+    Shoot(MASKED)
+    Same(masked.secretReady, false, "on cooldown at shot " .. shot)
+    Same(masked.secretGCDOnly, nil, "not GCD only at shot " .. shot)
+  end
+  Clock.Advance(1.7)
+  details:UpdateSecretReady(MASKED)
+  Same(masked.secretReady, false, "still on cooldown after the GCD of the last shot")
+  Same(#sent, sentBefore, "wand shots fire no READY")
+  infos[MASKED] = { isActive = false, isEnabled = true }
+  details:UpdateSecretReady(MASKED)
+  Same(masked.secretReady, true, "real cooldown over between two shots")
+  Same(#sent, sentBefore + 1, "READY fired once at the real end")
+  Shoot(MASKED)
+  Same(masked.secretGCDOnly, true, "ready spell stays GCD only during a shot")
+  Clock.Advance(4)
+
+  -- real cooldown over while the wand fires without a gap: the base cooldown is the limit
+  handler(true, "UNIT_SPELLCAST_SUCCEEDED", "player", "castGUID", MASKED)
+  infos[MASKED] = { isActive = false, isEnabled = true }
+  details:UpdateSecretReady(MASKED)
+  infos[MASKED] = { isActive = true, isEnabled = true, isOnGCD = false }
+  handler(true, "SPELL_UPDATE_COOLDOWN", MASKED)
+  details:UpdateSecretReady(MASKED)
+  for _ = 1, 6 do
+    Clock.Advance(2)
+    Shoot(MASKED)
+  end
+  Same(masked.secretGCDOnly, true, "past the base cooldown the shot is only a GCD")
+
+  -- first secret reading during a shot, with a cooldown read before combat
+  local KNOWN = 707
+  details.data[KNOWN] = { secret = true }
+  details.spellCdsOnlyCooldown.expirationTime[KNOWN] = GetTime() + 5
+  Shoot(KNOWN)
+  Same(details.data[KNOWN].secretReady, false, "cooldown known before combat")
+  Same(details.data[KNOWN].secretGCDOnly, nil, "known cooldown is not GCD only")
+
+  -- that cooldown is reset in combat: the shots leave the spell ready
+  infos[KNOWN] = { isActive = false, isEnabled = true }
+  details:UpdateSecretReady(KNOWN)
+  for shot = 1, 2 do
+    Shoot(KNOWN)
+    Same(details.data[KNOWN].secretGCDOnly, true, "reset spell is GCD only at shot " .. shot)
+  end
+
+  -- another rank cast after a shot starts the cooldown of the watched rank
+  local RANKED, LOWER_RANK = 708, 709
+  Override(private.ExecEnv, "GetEffectiveSpellId", function(spellId)
+    return spellId == LOWER_RANK and RANKED or spellId
+  end)
+  details.data[RANKED] = { secret = true }
+  infos[RANKED] = { isActive = false, isEnabled = true }
+  details:UpdateSecretReady(RANKED)
+  handler(true, "UNIT_SPELLCAST_SUCCEEDED", "player", "castGUID", LOWER_RANK)
+  infos[RANKED] = { isActive = true, isEnabled = true, isOnGCD = false }
+  details:UpdateSecretReady(RANKED)
+  Clock.Advance(2)
+  Shoot(RANKED)
+  Same(details.data[RANKED].secretReady, false, "cooldown of another rank during a shot")
+  Same(details.data[RANKED].secretGCDOnly, nil, "cooldown of another rank is not GCD only")
+  for _, spellId in ipairs({ MASKED, KNOWN, RANKED }) do
+    details:ClearSecretReady(spellId)
+  end
+  C_Spell.GetSpellCooldownDuration = function(spellId) return cooldowns[spellId] end
 
   -- paused: no event
   local PAUSE = 703
